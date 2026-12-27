@@ -53,7 +53,35 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program's output, error output and exit code are Lua's own.
 `bin/run-program-tests.sh` tests the script with the program in `program-tests/maze`, and `bin/run-tests-in-docker.sh` runs it after the golden tests.
 
-`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test` and `programs.stdout`, separated by tabs.
+`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `programs.stdout` and `programs.structured_errors`, separated by tabs.
+
+#### Errors (`programs.structured_errors`)
+
+`bin/run-program.lua` loads and runs `main.lua`.
+When the program has a syntax error or raises an error that nothing catches, it sends an `error_raised` event on the calls pipe.
+Lua's message still goes to the error output, and the program exits with code 1.
+The event's fields are the kind (`syntax` or `runtime`), the line of `main.lua`, the type and the message.
+Lua's errors have no type, so the type is always empty.
+The message is the error without the place that Lua adds to the start of it.
+After those come pairs of a name and a value: `file`, which is `main.lua`, and `raw`, which is what Lua prints.
+
+After a runtime error, an `error_frame_added` event follows for each place in `main.lua` that was running, innermost first.
+Its fields are the line, the file and the name the function was called by, which is empty for the main chunk.
+A function that returns a call to another function has no place of its own, because Lua's tail calls leave none.
+If the error happens in another file, such as the program's library, the line is the place in `main.lua` that led there.
+
+```
+@error_raised	syntax	4		unexpected symbol near 'then'	file	main.lua	raw	lua: main.lua:4: unexpected symbol near 'then'
+```
+
+```
+@error_raised	runtime	4		attempt to divide by zero	file	main.lua	raw	lua: main.lua:4: attempt to divide by zero\nstack traceback:\n...
+@error_frame_added	4	main.lua	steps_left
+@error_frame_added	9	main.lua	walk
+@error_frame_added	13	main.lua	
+```
+
+A program that calls `os.exit`, or that the library stops after a failed call, sends no error.
 
 [test-runners]: https://github.com/exercism/automated-tests/blob/master/docs/introduction.md
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests

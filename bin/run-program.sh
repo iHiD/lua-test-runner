@@ -25,8 +25,9 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\tprograms.stdout\n' >&9
+    printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.structured_errors\n' >&9
 fi
 
+bin_dir="$(cd "$(dirname "${0}")" && pwd)"
 cd "${1}"
-exec lua main.lua
+exec lua "${bin_dir}/run-program.lua"
