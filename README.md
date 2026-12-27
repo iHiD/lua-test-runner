@@ -53,7 +53,17 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program's output, error output and exit code are Lua's own.
 `bin/run-program-tests.sh` tests the script with the program in `program-tests/maze`, and `bin/run-tests-in-docker.sh` runs it after the golden tests.
 
-`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test` and `programs.stdout`, separated by tabs.
+`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `programs.stdout` and `programs.executed_lines`, separated by tabs.
+
+While the program runs, the runner sends each line of `main.lua` before it runs, as `@line_started` and the line.
+After a line has run, the runner sends each variable the line changed, as `@variable_changed`, the line, the name and the value, cut to 100 characters.
+The variables are the locals of the function that is running and the globals the program has added.
+A string's value is in double quotes, and a table's shows its first entries.
+A function's parameters are sent on its `function` line, and the changes made by a function's last line are sent as it returns.
+Lua gives a function's closing `end` a line of its own, and the runner leaves that line out.
+After 10,000 lines the runner sends `@lines_stopped` and the line, and the program carries on without being traced.
+`program/trace_lines.lua` does this with `debug.sethook`, and `bin/run-program.sh` loads it with `lua -l trace_lines`.
+A coroutine has no hook of its own, so its lines aren't sent.
 
 [test-runners]: https://github.com/exercism/automated-tests/blob/master/docs/introduction.md
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests
