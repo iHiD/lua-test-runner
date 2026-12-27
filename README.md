@@ -53,7 +53,28 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program's output, error output and exit code are Lua's own.
 `bin/run-program-tests.sh` tests the script with the program in `program-tests/maze`, and `bin/run-tests-in-docker.sh` runs it after the golden tests.
 
-`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test` and `programs.stdout`, separated by tabs.
+`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `programs.stdout` and `programs.stdout_per_line`, separated by tabs.
+
+#### Output (`programs.stdout_per_line`)
+
+Each `print`, `io.write` and `io.stdout:write` reaches the caller as a `stdout_written` event on the calls pipe, in order with the world's calls.
+The event's fields are the line of `main.lua` that printed and the text.
+A print from inside a function names the line in the function, and a print from a module names the line in `main.lua` that led there.
+The text goes to the pipe in place of the program's output.
+
+```
+@stdout_written	8	start\n
+@stdout_written	4	walking\n
+move	5
+@stdout_written	10	a\t1\n
+turn_left	10
+@stdout_written	10	c\\1\n
+```
+
+`bin/run-program.sh` loads `program/stdout_per_line.lua` with `lua -l stdout_per_line`.
+It puts its own `print` and `io.write` in place, and its own `write` method for files, which sends a write to `io.stdout` and passes any other file's on.
+It finds the line with `debug.getinfo`.
+A subprocess's output, such as from `os.execute`, still goes to the program's output.
 
 [test-runners]: https://github.com/exercism/automated-tests/blob/master/docs/introduction.md
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests

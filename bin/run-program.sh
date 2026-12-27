@@ -25,8 +25,12 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\tprograms.stdout\n' >&9
+    printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.stdout_per_line\n' >&9
 fi
 
+# Lua loads program/stdout_per_line.lua before main.lua, and it sends each
+# print to the caller.
+program_dir="$(cd "$(dirname "${0}")/../program" && pwd)"
+
 cd "${1}"
-exec lua main.lua
+LUA_PATH="${program_dir}/?.lua;;" exec lua -l stdout_per_line main.lua
