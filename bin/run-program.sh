@@ -25,9 +25,13 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.structured_errors\n' >&9
+    printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\n' >&9
 fi
 
 bin_dir="$(cd "$(dirname "${0}")" && pwd)"
+# Lua loads program/trace_lines.lua before main.lua, and it sends each line of
+# main.lua that runs to the caller.
+program_dir="$(cd "$(dirname "${0}")/../program" && pwd)"
+
 cd "${1}"
-exec lua "${bin_dir}/run-program.lua"
+LUA_PATH="${program_dir}/?.lua;;" exec lua -l trace_lines "${bin_dir}/run-program.lua"
